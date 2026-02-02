@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GOLDEN INDEX | VIP GAMING</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root { --gold: #ffd700; --bg: #050505; --card: #15181c; --green: #00ff88; --red: #ff3333; }
+        body { background: var(--bg); color: #fff; font-family: 'Poppins', sans-serif; margin: 0; user-select: none; }
+        
+        /* PWA Install Style */
+        #pwa-banner { background: linear-gradient(90deg, #ffd700, #b8860b); color: #000; text-align: center; padding: 12px; font-weight: bold; cursor: pointer; display: none; }
+
+        /* Header */
+        .header { background: #000; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); position: sticky; top:0; z-index: 1000; }
+        .logo { font-size: 20px; font-weight: 900; color: var(--gold); letter-spacing: 1px; cursor: pointer; }
+        .balance-box { background: #222; border: 1px solid var(--gold); padding: 5px 12px; border-radius: 8px; font-weight: bold; font-size: 16px; color: var(--gold); }
+
+        /* Scrolling Ticker */
+        .ticker-bar { background: #111; overflow: hidden; padding: 6px 0; border-bottom: 1px solid #222; }
+        .ticker-content { display: inline-block; white-space: nowrap; animation: move 25s linear infinite; color: var(--green); font-size: 13px; font-weight: 500; }
+        @keyframes move { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        /* Trading Interface */
+        .trading-card { margin: 10px; background: var(--card); border-radius: 15px; padding: 15px; border: 1px solid #333; }
+        #chart-wrap { height: 220px; position: relative; }
+        .trading-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .btn-trade { padding: 15px; border: none; border-radius: 8px; font-weight: 900; font-size: 16px; cursor: pointer; transition: 0.2s; }
+        .btn-up { background: var(--green); color: #000; }
+        .btn-down { background: var(--red); color: #fff; }
+
+        /* Packed Game Grid */
+        .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
+        .game-item { background: var(--card); border-radius: 10px; overflow: hidden; position: relative; border: 1px solid #222; }
+        .game-item img { width: 100%; height: 90px; object-fit: cover; filter: brightness(0.8); }
+        .game-item span { display: block; text-align: center; font-size: 11px; padding: 5px; font-weight: bold; color: #ddd; }
+        .live-badge { position: absolute; top: 5px; right: 5px; background: red; font-size: 8px; padding: 2px 4px; border-radius: 3px; font-weight: bold; }
+
+        /* Live Chat System */
+        #chat-window { position: fixed; bottom: 70px; right: 15px; width: 320px; height: 450px; background: #000; border: 1px solid var(--gold); border-radius: 12px; display: none; flex-direction: column; z-index: 9999; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .chat-head { background: var(--gold); color: #000; padding: 12px; font-weight: bold; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; }
+        #msg-container { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; font-size: 14px; }
+        .msg.admin { background: #333; align-self: flex-start; color: #fff; }
+        .msg.user { background: var(--gold); align-self: flex-end; color: #000; }
+        .chat-input-area { padding: 10px; display: flex; gap: 5px; border-top: 1px solid #222; }
+        .chat-input-area input { flex: 1; background: #111; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 5px; }
+
+        /* Bottom Menu */
+        .bottom-tabs { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; padding: 12px 0; border-top: 2px solid var(--gold); }
+        .tab { text-align: center; color: #777; font-size: 10px; cursor: pointer; }
+        .tab.active { color: var(--gold); }
+        .tab i { font-size: 18px; display: block; margin-bottom: 4px; }
+
+        /* Auth Screen */
+        #login-overlay { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .login-box { background: var(--card); width: 100%; max-width: 400px; padding: 30px; border-radius: 20px; border: 1px solid var(--gold); text-align: center; }
+        input { width: 100%; padding: 15px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #333; background: #000; color: #fff; font-size: 16px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div id="pwa-banner" onclick="installApp()">⬇️ INSTALL GOLDEN APP (OFFLINE SUPPORT)</div>
+
+<div class="header">
+    <div class="logo" id="admin-gate">GOLDEN INDEX</div>
+    <div class="balance-box">₹<span id="bal">0.00</span></div>
+</div>
+
+<div class="ticker-bar">
+    <div class="ticker-content" id="ticker-text">
+        Loading real-time market data... System 100% Verified... Global Index Up by 2.4%... User 443** withdrew ₹45,000 success!
+    </div>
+</div>
+
+<div class="trading-card">
+    <div style="font-size: 14px; margin-bottom: 10px; color: var(--gold); font-weight: bold;">
+        <i class="fa-solid fa-tower-broadcast"></i> REAL-TIME MARKET CHART
+    </div>
+    <div id="chart-wrap">
+        <canvas id="liveChart"></canvas>
+    </div>
+    <div class="trading-btns">
+        <button class="btn-trade btn-up" onclick="startTrade('UP')">BUY / UP</button>
+        <button class="btn-trade btn-down" onclick="startTrade('DOWN')">SELL / DOWN</button>
+    </div>
+</div>
+
+<div class="game-grid" id="game-lounge"></div>
+
+<div id="chat-window">
+    <div class="chat-head">CUSTOMER CARE <span onclick="toggleChat()" style="cursor:pointer">×</span></div>
+    <div id="msg-container"></div>
+    <div class="chat-input-area">
+        <input type="text" id="chat-msg" placeholder="Tell us your problem...">
+        <button onclick="sendUserMsg()" style="background:var(--gold); border:none; padding:10px; border-radius:5px;"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<div class="bottom-tabs">
+    <div class="tab active" onclick="location.reload()"><i class="fa-solid fa-house"></i>HOME</div>
+    <div class="tab" onclick="actionModal('deposit')"><i class="fa-solid fa-wallet"></i>DEPOSIT</div>
+    <div class="tab" onclick="actionModal('withdraw')"><i class="fa-solid fa-money-bill-trend-up"></i>WITHDRAW</div>
+    <div class="tab" onclick="toggleChat()"><i class="fa-solid fa-headset"></i>SUPPORT</div>
+</div>
+
+<div id="login-overlay">
+    <div class="login-box">
+        <h2 style="color:var(--gold)">MEMBER LOGIN</h2>
+        <input type="tel" id="user-phone" placeholder="Enter Mobile Number">
+        <div id="otp-box" style="display:none">
+            <p style="color:var(--green)">Auto OTP: <span id="gen-otp" style="font-size:20px; letter-spacing:5px"></span></p>
+            <input type="number" id="otp-in" placeholder="Enter OTP">
+        </div>
+        <button id="login-btn" onclick="authProcess()" style="background:var(--gold); color:#000; width:100%; padding:15px; border:none; border-radius:8px; font-weight:bold; font-size:16px;">CONTINUE</button>
+    </div>
+</div>
+
+<script>
+    // --- UPDATED FIREBASE CONFIG ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyCdgkIjVju1HfuP4w9acVsjvASUqmM_ZPo",
+      authDomain: "cab-share-app-d9183.firebaseapp.com",
+      projectId: "cab-share-app-d9183",
+      storageBucket: "cab-share-app-d9183.firebasestorage.app",
+      messagingSenderId: "565196219001",
+      appId: "1:565196219001:web:a7d10421616313417f2aa8"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let uID = null;
+    let uBal = 0;
+    let upiID = "loading@upi";
+
+    // 1. Packed Display - 12 Games
+    const gameList = [
+        {n: "Aviator", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_uK_wF3p2T5p-j3h9f-n9-h8"},
+        {n: "Dragon Tiger", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6_L9U-wF5-m8-j3"},
+        {n: "Color Trade", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf-uK_wF3p2T5p-j3"},
+        {n: "Jhandi Munda", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_uK_wF3p2T5p-j3h9f"},
+        {n: "Roulette", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6_L9U-wF5-m8-j3h9f-n9-h8"},
+        {n: "777 Slots", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf-uK_wF3p2T5p-j3h9f-n9-h8"},
+        {n: "Poker", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_uK_wF3p2T5p-j3h9f-n9-h8"},
+        {n: "Lucky Dice", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6_L9U-wF5-m8-j3h9f-n9-h8"},
+        {n: "Plinko", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf-uK_wF3p2T5p-j3h9f-n9-h8"},
+        {n: "Baccarat", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_uK_wF3p2T5p-j3h9f-n9-h8"},
+        {n: "Mines", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6_L9U-wF5-m8-j3h9f-n9-h8"},
+        {n: "Car Roulette", i: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf-uK_wF3p2T5p-j3h9f-n9-h8"}
+    ];
+
+    const lobby = document.getElementById('game-lounge');
+    gameList.forEach(g => {
+        lobby.innerHTML += `
+            <div class="game-item" onclick="Swal.fire('Loading Assets', 'Syncing with Mainframe...', 'info')">
+                <div class="live-badge">LIVE</div>
+                <img src="${g.i}" alt="${g.n}">
+                <span>${g.n}</span>
+            </div>
+        `;
+    });
+
+    // 2. Real-time Chart Logic
+    const ctx = document.getElementById('liveChart').getContext('2d');
+    let chartValues = Array(15).fill(40).map(v => v + Math.random()*10);
+    const liveChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartValues.map((_,i)=>i),
+            datasets: [{
+                data: chartValues,
+                borderColor: '#00ff88',
+                borderWidth: 3,
+                pointRadius: 0,
+                fill: true,
+                backgroundColor: 'rgba(0, 255, 136, 0.05)',
+                tension: 0.4
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x:{display:false}, y:{display:true, grid:{color:'#111'}} }, plugins:{legend:{display:false}} }
+    });
+
+    setInterval(() => {
+        let lastVal = chartValues[chartValues.length - 1];
+        let newVal = lastVal + (Math.random()*6 - 3);
+        chartValues.push(newVal);
+        if(chartValues.length > 20) chartValues.shift();
+        liveChart.update('none');
+    }, 1200);
+
+    // 3. Auth System (Auto-OTP & Database Login)
+    function authProcess() {
+        let phone = document.getElementById('user-phone').value;
+        if(phone.length < 10) return Swal.fire("Invalid", "Check Mobile Number", "error");
+
+        db.ref('users/' + phone).once('value', s => {
+            if(s.exists()) {
+                uID = phone;
+                uBal = s.val().bal || 0;
+                completeLogin();
+            } else {
+                if(document.getElementById('otp-box').style.display === 'none') {
+                    let code = Math.floor(1000 + Math.random()*8999);
+                    document.getElementById('gen-otp').innerText = code;
+                    document.getElementById('otp-box').style.display = 'block';
+                } else {
+                    if(document.getElementById('otp-in').value === document.getElementById('gen-otp').innerText) {
+                        uID = phone;
+                        uBal = 10; // New user bonus
+                        db.ref('users/'+phone).set({ phone, bal: uBal });
+                        completeLogin();
+                    } else {
+                        Swal.fire("Error", "Invalid OTP Code", "error");
+                    }
+                }
+            }
+        });
+    }
+
+    function completeLogin() {
+        document.getElementById('login-overlay').style.display = 'none';
+        document.getElementById('bal').innerText = uBal.toFixed(2);
+        initChatSync();
+        // Load Settings
+        db.ref('settings').on('value', s => {
+            if(s.exists()) {
+                upiID = s.val().upi;
+                document.getElementById('ticker-text').innerText = s.val().notice;
+            }
+        });
+    }
+
+    // 4. Live Trade (80% Profit Logic)
+    function startTrade(dir) {
+        if(uBal < 10) return Swal.fire("Low Balance", "Please deposit money", "warning");
+        Swal.fire({ title: 'Placing Order...', timer: 1500, didOpen: () => Swal.showLoading() });
+        
+        setTimeout(() => {
+            let winChance = Math.random() > 0.8; // 80% loss logic
+            if(winChance) {
+                uBal += 15;
+                Swal.fire("PROFIT! 💹", "+₹15.00 Credited", "success");
+            } else {
+                uBal -= 10;
+                Swal.fire("LOSS! 📉", "Market corrected. Try again!", "error");
+            }
+            db.ref('users/'+uID).update({ bal: uBal });
+            document.getElementById('bal').innerText = uBal.toFixed(2);
+        }, 2000);
+    }
+
+    // 5. In-App Chat
+    function toggleChat() {
+        let win = document.getElementById('chat-window');
+        win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function sendUserMsg() {
+        let text = document.getElementById('chat-msg').value;
+        if(!text) return;
+        db.ref('chats/'+uID).push({ sender: 'user', text: text, ts: Date.now() });
+        document.getElementById('chat-msg').value = '';
+    }
+
+    function initChatSync() {
+        db.ref('chats/'+uID).on('child_added', snap => {
+            let d = snap.val();
+            let div = document.createElement('div');
+            div.className = `msg ${d.sender}`;
+            div.innerText = d.text;
+            document.getElementById('msg-container').appendChild(div);
+            document.getElementById('msg-container').scrollTop = document.getElementById('msg-container').scrollHeight;
+        });
+    }
+
+    // 6. Admin Gate (Secret Login)
+    let tapCount = 0;
+    document.getElementById('admin-gate').onclick = () => {
+        tapCount++;
+        if(tapCount >= 5) {
+            let p = prompt("ACCESS KEY:");
+            if(p === "787648255") {
+                Swal.fire({
+                    title: 'Admin Panel',
+                    html: `
+                        <input id="new-upi" placeholder="Update UPI ID" class="swal2-input">
+                        <input id="new-msg" placeholder="Update Notice" class="swal2-input">
+                    `,
+                    confirmButtonText: 'Save All',
+                    preConfirm: () => {
+                        let upi = document.getElementById('new-upi').value;
+                        let notice = document.getElementById('new-msg').value;
+                        if(upi) db.ref('settings').update({ upi });
+                        if(notice) db.ref('settings').update({ notice });
+                    }
+                });
+            }
+            tapCount = 0;
+        }
+    }
+
+    function actionModal(type) {
+        if(type === 'deposit') {
+            Swal.fire({
+                title: 'Deposit Money',
+                html: `<p>Pay to UPI: <b style="color:var(--gold)">${upiID}</b></p><input id="utr" placeholder="Enter Transaction ID (UTR)">`,
+                confirmButtonText: 'Submit Payment'
+            });
+        } else {
+            Swal.fire("Withdrawal", "Minimum amount ₹500 required for bank transfer.", "info");
+        }
+    }
+
+    // Install Feature
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('pwa-banner').style.display = 'block';
+    });
+    function installApp() {
+        deferredPrompt.prompt();
+        document.getElementById('pwa-banner').style.display = 'none';
+    }
+</script>
+</body>
+</html>
